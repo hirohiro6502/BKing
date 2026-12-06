@@ -74,7 +74,8 @@ body.land #dialog .box, body.land #dialog .portrait, body.land .bs-bottom, body.
 /* 情報パネル */
 #info .u { display: flex; gap: 10px; align-items: center; }
 #info .face, .fc .face { background: linear-gradient(#2e4430, #18261b); border: 2px solid var(--line2); border-radius: 4px; flex: none; }
-#info .u.e .face { background: linear-gradient(#4a2426, #241416); }
+#info .u.e .face { background: linear-gradient(#4a2426, #241416); transform: scaleX(-1); }
+.fc-h .e .face { transform: scaleX(-1); background: linear-gradient(#4a2426, #241416); }
 #info .ub { flex: 1; }
 #info .nm { font-size: 18px; color: var(--gold); } #info .nm small { color: var(--dim); font-size: 12px; margin-left: 6px; }
 #info .u.e .nm { color: #ff9a8a; }

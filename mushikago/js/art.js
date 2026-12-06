@@ -353,5 +353,5 @@ const Art = (() => {
     return c;
   }
 
-  return { face, sprite, tinted, tile, FACES: Object.keys(FACES), SPR: Object.keys(SPR) };
+  return { P, eye, face, sprite, tinted, tile, FACES: Object.keys(FACES), SPR: Object.keys(SPR) };
 })();

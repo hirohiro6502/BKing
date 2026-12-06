@@ -95,11 +95,15 @@ function render(ts) {
   const sorted = G.units.filter(u => u.hp > 0 || u.fade).sort((a, b) => a.y - b.y);
   for (const u of sorted) {
     const fly = cls(u).mt === 'fly'; const leg = u.moved ? 0 : Math.floor(t * 2.5 + u.id) % 2; const wing = fly && !u.moved ? Math.floor(t * 10 + u.id) % 2 : 0;
-    let img = Art.sprite(u.spr, { leg, wing }, .5); if (u.moved && u.team === 'p') img = gray(img); if (u.blink && Math.floor(t * 12) % 2) img = Art.tinted(img, '#ffffff');
+    const v2 = (G.settings.gfx || 2) === 2, fi = u.moved ? 0 : Math.floor(t * (u.dx != null ? 9 : 3) + u.id) % 3;
+    let img = v2 ? Art2.sprite(u.spr, 'idle', fi, .25 * Math.max(.72, Math.min(1, Art2.SIZE[u.spr] || 1)), false) : Art.sprite(u.spr, { leg, wing }, .5);
+    const foot = v2 ? img.height * 88 / 96 : 22;
+    if (u.moved && u.team === 'p') img = gray(img); if (u.blink && Math.floor(t * 12) % 2) img = Art.tinted(img, '#ffffff');
     const px = (u.dx ?? u.x) * T, py = (u.dy ?? u.y) * T; const bob = fly ? Math.round(Math.sin(t * 4 + u.id) * 1.5) - 3 : 0;
+    const ix = Math.round(px + 16 - img.width / 2), iy = Math.round(py + 28 - foot + bob);
     x.globalAlpha = u.fade ?? 1;
     x.fillStyle = u.team === 'p' ? 'rgba(70,140,255,.75)' : 'rgba(255,60,60,.75)'; x.beginPath(); x.ellipse(px + 16, py + 27, 12, 4, 0, 0, 7); x.fill();
-    if (u.team === 'e') { x.save(); x.translate(px + 32, py + 6 + bob); x.scale(-1, 1); x.drawImage(img, 0, 0); x.restore(); } else x.drawImage(img, px, py + 6 + bob);
+    if (u.team === 'e') { x.save(); x.translate(ix + img.width, iy); x.scale(-1, 1); x.drawImage(img, 0, 0); x.restore(); } else x.drawImage(img, ix, iy);
     // HPバー
     x.fillStyle = '#000'; x.fillRect(px + 4, py + 29, 24, 3); x.fillStyle = u.hp / u.mhp > .5 ? '#60e060' : u.hp / u.mhp > .25 ? '#f0c040' : '#f04040'; x.fillRect(px + 5, py + 30, Math.max(0, 22 * u.hp / u.mhp), 1);
     if (u.boss) { x.fillStyle = '#f2c94c'; x.fillRect(px + 2, py + 2, 7, 3); x.fillRect(px + 2, py, 1, 3); x.fillRect(px + 5, py, 1, 3); x.fillRect(px + 8, py, 1, 3); }
@@ -557,10 +561,12 @@ function setupInput() {
   $('#btn-danger').onclick = toggleDanger;
   $('#btn-snd').onclick = () => { Snd.init(); Snd.setMute(!Snd.muted); updateButtons(); };
   $('#btn-anim').onclick = () => { G.settings.anim = { normal: 'fast', fast: 'off', off: 'normal' }[G.settings.anim]; saveSettings(); updateButtons(); };
-  $('#btn-menu').onclick = async () => { if (G.state !== 'idle') return; const ch = await menu([{ id: 'title', label: 'タイトルへ戻る' }, { id: 'close', label: '閉じる' }]); if (ch === 'title') toTitle(); };
+  $('#btn-menu').onclick = async () => { if (G.state !== 'idle') return; const ch = await menu([{ id: 'gfx', label: '画風：' + gfxName() }, { id: 'title', label: 'タイトルへ戻る' }, { id: 'close', label: '閉じる' }]); if (ch === 'title') toTitle(); if (ch === 'gfx') { toggleGfx(); showInfo(); } };
   $('#dialog').addEventListener('pointerdown', () => Snd.init());
   window.addEventListener('resize', layout); window.addEventListener('orientationchange', () => setTimeout(layout, 200));
 }
+const gfxName = () => (G.settings.gfx || 2) === 2 ? 'ver2（写実）' : 'ver1（デフォルメ）';
+function toggleGfx() { G.settings.gfx = (G.settings.gfx || 2) === 2 ? 1 : 2; saveSettings(); const b = $('#t-gfx'); if (b) b.textContent = '画風：' + gfxName(); paintFaces($('#t-faces')); }
 function toggleDanger() { if (!G.stage || G.phase !== 'p') return; G.danger = !G.danger; Snd.sfx('cursor'); updateHud(); }
 function updateButtons() {
   $('#btn-snd').textContent = Snd.muted ? '音：OFF' : '音：ON';
@@ -587,7 +593,7 @@ function titleScene() {
     const t = ts / 1000; x.fillStyle = '#0d1a10'; x.fillRect(0, 0, 320, 120);
     for (let i = 0; i < 30; i++) { x.fillStyle = `rgba(255,240,170,${.3 + .3 * Math.sin(t * 2 + i)})`; x.fillRect((i * 71 + Math.sin(t + i) * 8) % 320, (i * 23) % 60 + 5, 1, 1); }
     for (let i = 0; i < 21; i++) { x.drawImage(i % 5 === 2 ? flower : grass, i * 16 - (t * 8 % 16), 88); x.drawImage(dirt, i * 16 - (t * 8 % 16), 104); }
-    party.forEach((k, i) => { const fly = ['dragonfly', 'ladybug', 'wasp'].includes(k); const img = Art.sprite(k, { leg: Math.floor(t * 4 + i) % 2, wing: fly ? Math.floor(t * 12) % 2 : 0 }, .5); x.drawImage(img, 250 - i * 36, 70 - (fly ? 10 + Math.sin(t * 3 + i) * 3 : 0)); });
+    party.forEach((k, i) => { const fly = ['dragonfly', 'ladybug', 'wasp'].includes(k); const v2 = (G.settings.gfx || 2) === 2; const img = v2 ? Art2.sprite(k, 'idle', Math.floor(t * 5 + i) % 3, .36) : Art.sprite(k, { leg: Math.floor(t * 4 + i) % 2, wing: fly ? Math.floor(t * 12) % 2 : 0 }, .5); const foot = v2 ? img.foot : 22; x.drawImage(img, Math.round(266 - i * 38 - img.width / 2), Math.round(94 - foot - (fly ? 10 + Math.sin(t * 3 + i) * 3 : 0))); });
     requestAnimationFrame(loop);
   })(0);
   // 顔のギャラリー
@@ -604,6 +610,7 @@ function boot() {
   $('#t-cont').onclick = () => { const sv = loadSave(); if (!sv) return; Snd.init(); Snd.sfx('select'); startStage(sv.stage, sv); };
   $('#t-help').onclick = () => { Snd.init(); Snd.sfx('select'); $('#help').classList.add('show'); };
   $('#help').onclick = () => $('#help').classList.remove('show');
+  $('#t-gfx').textContent = '画風：' + gfxName(); $('#t-gfx').onclick = () => { Snd.init(); Snd.sfx('select'); toggleGfx(); };
   document.fonts && document.fonts.ready.then(layout);
 }
 window.addEventListener('DOMContentLoaded', boot);
